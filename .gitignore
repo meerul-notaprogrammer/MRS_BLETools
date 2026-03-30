@@ -26,3 +26,12 @@ sensor_data_log.txt
 Thumbs.db
 .DS_Store
 desktop.ini
+
+# PyInstaller
+build/
+dist/
+*.exe
+*.spec
+
+# Settings
+quick_commands.json

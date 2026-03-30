@@ -1,116 +1,34 @@
-# 🔵 MRS BLE Scanner Tools
+# MRS BLE Scanner Suite
 
-**Professional BLE-based diagnostic tools for NB-IoT waste bin sensors.**
+A suite of Bluetooth Low Energy diagnostic tools designed for field engineers to connect, debug, and generate reports from MRS NB-IoT sensors.
 
-Connect to MRS NB-IoT sensors via Bluetooth Low Energy (BLE) to monitor, configure, and diagnose sensor health with professional PDF reporting.
+## Version History
 
----
+### V0.1 & V0.2 (Legacy)
+- Built using basic command-line scripts and early Tkinter/PySide interfaces.
+- Implemented core BLE connectivity using `bleak`.
+- Introduced auto-generation of diagnostic PDF reports with `reportlab`.
+- Relied heavily on raw AT command parsing and regex extraction.
 
-## 📦 Download Individual Versions
+### V0.3
+- Attempted initial GUI enhancements but encountered stability and scaling issues.
+- Transitioned toward modularizing the BLE backend separately from the UI.
 
-| Version | Description | Download |
-|---------|-------------|----------|
-| **Scanner V0.1** | Basic BLE scanner — connect, send AT commands, monitor data | [⬇ Download V0.1](https://github.com/meerul-notaprogrammer/MRS_BLETools/releases/tag/v0.1) |
-| **Scanner V0.2** | Advanced scanner — auto diagnostics, PDF reports, smart SIM detection | [⬇ Download V0.2](https://github.com/meerul-notaprogrammer/MRS_BLETools/releases/tag/v0.2) |
-| **QuickServer** | Local test server — UDP receiver + web dashboard for sensor data | [⬇ Download QuickServer](https://github.com/meerul-notaprogrammer/MRS_BLETools/releases/tag/quickserver-v1.0) |
-| **Firmware Cracker** | Firmware analysis tools — protocol cracking & deep extraction | [⬇ Download Firmware Cracker](https://github.com/meerul-notaprogrammer/MRS_BLETools/releases/tag/firmware-cracker-v1.0) |
+### V0.4 GUI (Current Release)
+The most significant update, fully modernizing the architecture into a self-contained web-based desktop application.
 
-> 💡 **Tip:** Click the download link → scroll down to **Assets** → download the **Source code (zip)**.
+**Key V0.4 Updates:**
+- **Web-based UI UI**: Migrated from PySide6 widgets to a `QWebEngineView` hosting a modern HTML/CSS/JS frontend.
+- **Aesthetics**: Complete dark-theme redesign using GitHub-dark palette and Geist fonts. Included a light-theme toggle.
+- **Native OS Feel**: Frameless window design with custom edge detection that hooks directly into the Windows OS (`startSystemResize`/`startSystemMove`) for perfect snapping and resizing.
+- **Standalone Executable**: Successfully packaged the entire Python backend, Chromium engine, and assets into a single `--onefile` executable payload (`.exe`) via PyInstaller.
+- **Persistent Data**: Reports and user settings (`quick_commands.json`) confidently deploy directly next to the running `.exe`, preventing data loss when the temporary `_MEIPASS` bundle wipes.
 
----
+## Known Bugs in V0.4
+- The `autoScan` setting state occasionally un-syncs visually from the persistent `localStorage` when rapidly toggling the theme.
+- The `startSystemResize` edges visually overlap with the Chromium layout scrollbars slightly, making the extreme right scrollbar tricky to click natively without triggering a window resize cursor.
 
-## 🔍 Version Comparison
-
-| Feature | V0.1 | V0.2 |
-|---------|:----:|:----:|
-| BLE Connectivity | ✅ | ✅ |
-| AT Command Support | ✅ | ✅ |
-| Real-time Monitoring | ✅ | ✅ |
-| HTTP Forwarding | ✅ | ✅ |
-| Automatic Diagnostics | ❌ | ✅ |
-| PDF Report Generation | ❌ | ✅ |
-| Network Layer Analysis | ❌ | ✅ |
-| Smart SIM Detection | ❌ | ✅ |
-| Sensor Auto-Detection | ❌ | ✅ |
-| Server Config Extraction | ❌ | ✅ |
-| Root Cause Analysis | ❌ | ✅ |
-
----
-
-## 🚀 Quick Start
-
-### Scanner V0.1 (Basic)
-```
-1. Download V0.1
-2. Run Start.bat
-3. Select your sensor
-4. Send commands via Ctrl+P menu
-```
-
-### Scanner V0.2 (Recommended)
-```
-1. Download V0.2
-2. Run Start.bat
-3. Select dustbin sensor (marked with green *)
-4. Ctrl+P → Send NB_SHOW to see config
-5. Ctrl+P → Send TEST_PACKET for diagnostics
-6. Check reports/ folder for PDF report
-```
-
-### QuickServer (Local Testing)
-```
-1. Download QuickServer
-2. Run Start.bat
-3. Open http://localhost:5000 for dashboard
-4. Configure sensor to send data to your local IP:8081
-```
-
----
-
-## 📋 Requirements
-
-- **OS:** Windows 10/11
-- **Python:** 3.8 or higher
-- **Hardware:** Bluetooth adapter (BLE compatible)
-- **Dependencies:** Auto-installed on first run (`bleak`, `requests`, `colorama`)
-
----
-
-## 📁 Repository Structure
-
-```
-MRS_BLETools/
-├── MRS BLE Scanner V0.1/    # Basic BLE scanner
-│   ├── Scanner.py           # Main application
-│   ├── Start.bat            # Auto-launcher
-│   └── README.txt           # Documentation
-│
-├── MRS BLE Scanner V0.2/    # Advanced diagnostic scanner
-│   ├── Scanner.py           # Main application
-│   ├── NetworkDiagnostics.py # Diagnostic engine
-│   ├── PDFReportGenerator.py # PDF report generator
-│   ├── Start.bat            # Auto-launcher
-│   └── docs/                # Complete documentation
-│
-├── QuickServer/             # Local test server
-│   ├── TestServer.py        # UDP + HTTP server
-│   ├── dashboard.html       # Web dashboard
-│   ├── Start.bat            # Auto-launcher
-│   └── README.md            # Documentation
-│
-└── Firmware Cracker/        # Firmware analysis tools
-    ├── CrackFirmware.py     # Basic firmware cracker
-    ├── CrackFirmware_Deep.py # Deep extraction
-    ├── ProtocolCracker.py   # Protocol analyzer
-    └── Start_*.bat          # Launcher scripts
-```
-
----
-
-## 📝 License
-
-Internal tool — MRS Development Team
-
----
-
-*Last Updated: February 2026*
+## Future Improvements
+- **Migrate to Tauri**: Completely replace the heavy PySide6/QWebEngine (which results in a 230MB executable) with a lightweight Rust+Tauri backend interacting with `btleplug`. This will reduce the executable size to ~10MB and vastly improve startup time.
+- **Plugin System**: Build out the currently hidden plugin manager so engineers can seamlessly map custom AT command sequences via an external JSON file configuration.
+- **Cross-Platform**: Compile macOS `dmg` and Linux `AppImage` distributions for engineers using alternative operating systems.

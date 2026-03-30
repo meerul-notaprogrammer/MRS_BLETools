@@ -1,0 +1,5 @@
+bleak>=0.22.3
+PySide6>=6.8.0
+requests>=2.31.0
+reportlab>=4.0.0
+pyinstaller>=6.10.0

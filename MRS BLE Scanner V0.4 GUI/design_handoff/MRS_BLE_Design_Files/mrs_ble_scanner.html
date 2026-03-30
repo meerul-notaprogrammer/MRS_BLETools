@@ -1,0 +1,2164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MRS BLE Scanner</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-2: #f8f9fa;
+    --bg-3: #f0f2f5;
+    --border: #e1e4e8;
+    --border-2: #d0d7de;
+    --text-primary: #1a1d21;
+    --text-secondary: #57606a;
+    --text-muted: #8c959f;
+    --accent: #1a7f37;
+    --accent-light: #dafbe1;
+    --accent-hover: #166d30;
+    --accent-blue: #0969da;
+    --accent-orange: #bc4c00;
+    --danger: #cf222e;
+    --warning: #9a6700;
+    --tag-bg: #eaf5ff;
+    --tag-text: #0550ae;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+    --radius: 6px;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow: 0 4px 12px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text-primary);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-size: 13px;
+  }
+
+  /* ── TITLE BAR ── */
+  .titlebar {
+    height: 36px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 10px;
+    user-select: none;
+    flex-shrink: 0;
+  }
+
+  .titlebar-logo {
+    width: 18px;
+    height: 18px;
+    background: linear-gradient(135deg, var(--accent) 0%, #2da44e 100%);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .titlebar-logo svg {
+    width: 11px;
+    height: 11px;
+  }
+
+  .titlebar-title {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    letter-spacing: 0.01em;
+  }
+
+  .titlebar-spacer { flex: 1; }
+
+  .titlebar-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .titlebar-controls {
+    display: flex;
+    gap: 6px;
+    margin-left: 12px;
+  }
+
+  .win-btn {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    border: none;
+    cursor: pointer;
+    transition: filter 0.15s;
+  }
+
+  .win-btn:hover { filter: brightness(0.85); }
+  .win-close { background: #ff5f57; }
+  .win-min { background: #ffbd2e; }
+  .win-max { background: #28ca42; }
+
+  /* ── TOOLBAR ── */
+  .toolbar {
+    height: 44px;
+    background: var(--bg-2);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .toolbar-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .toolbar-divider {
+    width: 1px;
+    height: 20px;
+    background: var(--border-2);
+    margin: 0 6px;
+  }
+
+  .btn {
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 12px;
+    border-radius: var(--radius);
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+
+  .btn-primary:hover {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+
+  .btn-secondary {
+    background: var(--bg);
+    color: var(--text-primary);
+    border-color: var(--border-2);
+  }
+
+  .btn-secondary:hover {
+    background: var(--bg-3);
+    border-color: var(--border-2);
+  }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-secondary);
+    border-color: transparent;
+  }
+
+  .btn-ghost:hover {
+    background: var(--bg-3);
+    color: var(--text-primary);
+  }
+
+  .btn-danger {
+    background: transparent;
+    color: var(--danger);
+    border-color: var(--border-2);
+  }
+
+  .btn-danger:hover {
+    background: #fff0f0;
+    border-color: var(--danger);
+  }
+
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 500;
+    font-family: var(--mono);
+  }
+
+  .badge-disconnected {
+    background: var(--bg-3);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+
+  .badge-sensor {
+    background: var(--tag-bg);
+    color: var(--tag-text);
+    border: 1px solid #c8e1ff;
+  }
+
+  .badge-nb {
+    background: #fff8c5;
+    color: var(--warning);
+    border: 1px solid #e6c87a;
+  }
+
+  .toolbar-spacer { flex: 1; }
+
+  /* ── MAIN LAYOUT ── */
+  .app-body {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* ── LEFT PANEL ── */
+  .left-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-right: 1px solid var(--border);
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    align-items: stretch;
+    background: var(--bg-2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 0 0 4px;
+    flex-shrink: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+    transition: scrollbar-color 0.2s;
+  }
+
+  .tabs:hover {
+    scrollbar-color: var(--border-2) transparent;
+  }
+
+  .tabs::-webkit-scrollbar { height: 3px; }
+  .tabs::-webkit-scrollbar-track { background: transparent; }
+  .tabs::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 2px;
+    transition: background 0.2s;
+  }
+  .tabs:hover::-webkit-scrollbar-thumb { background: var(--border-2); }
+
+  .tab {
+    font-size: 12px;
+    font-weight: 500;
+    padding: 0 6px 0 12px;
+    height: 36px;
+    cursor: pointer;
+    color: var(--text-muted);
+    border-bottom: 2px solid transparent;
+    border-right: 1px solid var(--border);
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    user-select: none;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .tab.active {
+    color: var(--text-primary);
+    border-bottom-color: var(--accent);
+    background: var(--bg);
+  }
+
+  .tab:hover:not(.active) {
+    color: var(--text-secondary);
+    background: var(--bg-3);
+  }
+
+  /* Close button on tab */
+  .tab-close {
+    width: 16px;
+    height: 16px;
+    border: none;
+    background: transparent;
+    border-radius: 3px;
+    cursor: pointer;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    margin-left: 2px;
+    opacity: 0;
+    transition: opacity 0.12s, background 0.12s, color 0.12s;
+    flex-shrink: 0;
+  }
+
+  .tab:hover .tab-close,
+  .tab.active .tab-close {
+    opacity: 1;
+  }
+
+  .tab-close:hover {
+    background: var(--border-2);
+    color: var(--danger);
+  }
+
+  .tab-close svg {
+    pointer-events: none;
+  }
+
+  /* Add tab button */
+  .tab-add-btn {
+    width: 32px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--text-muted);
+    border-radius: 4px;
+    transition: all 0.12s;
+    flex-shrink: 0;
+    margin: 0 2px;
+  }
+
+  .tab-add-btn:hover {
+    background: var(--bg-3);
+    color: var(--text-primary);
+  }
+
+  /* Panes */
+  .pane {
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pane-header {
+    padding: 8px 16px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .pane-actions {
+    display: flex;
+    gap: 4px;
+  }
+
+  .icon-btn {
+    width: 22px;
+    height: 22px;
+    border: none;
+    background: transparent;
+    border-radius: 4px;
+    cursor: pointer;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.12s;
+    font-size: 13px;
+  }
+
+  .icon-btn:hover {
+    background: var(--bg-3);
+    color: var(--text-primary);
+  }
+
+  .pane-content {
+    flex: 1;
+    overflow-y: auto;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.6;
+    padding: 12px 16px;
+    color: var(--text-secondary);
+    background: var(--bg);
+  }
+
+  .pane-content::-webkit-scrollbar { width: 6px; }
+  .pane-content::-webkit-scrollbar-track { background: transparent; }
+  .pane-content::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: 3px; }
+
+  .pane-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    gap: 8px;
+    color: var(--text-muted);
+    font-family: var(--sans);
+    font-size: 12px;
+  }
+
+  .pane-empty svg {
+    opacity: 0.3;
+  }
+
+  /* Resizer */
+  .resizer {
+    height: 5px;
+    background: transparent;
+    border-top: 1px solid var(--border);
+    cursor: ns-resize;
+    transition: background 0.15s;
+    flex-shrink: 0;
+    position: relative;
+  }
+
+  .resizer:hover, .resizer.dragging {
+    background: var(--accent-light);
+  }
+
+  .bottom-pane {
+    height: 180px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+
+  /* ── RIGHT PANEL ── */
+  .right-panel {
+    width: 300px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  .right-section {
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+
+  .right-section-header {
+    padding: 8px 14px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    background: var(--bg-2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.12s;
+  }
+
+  .right-section-header:hover { background: var(--bg-3); }
+
+  .section-toggle {
+    font-size: 10px;
+    color: var(--text-muted);
+    transition: transform 0.2s;
+  }
+
+  .right-section-body {
+    padding: 8px;
+    min-height: 80px;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .right-section-body::-webkit-scrollbar { width: 4px; }
+  .right-section-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* Device queue */
+  .device-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 60px;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-family: var(--sans);
+  }
+
+  /* Command console */
+  .cmd-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .cmd-btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border-2);
+    background: var(--bg-2);
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+
+  .cmd-btn:hover {
+    background: var(--accent-light);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .cmd-input-row {
+    display: flex;
+    gap: 6px;
+    padding: 8px;
+  }
+
+  .cmd-input {
+    flex: 1;
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 5px 9px;
+    border: 1px solid var(--border-2);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text-primary);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .cmd-input:focus { border-color: var(--accent-blue); }
+  .cmd-input::placeholder { color: var(--text-muted); }
+
+  .btn-send {
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 10px;
+    background: var(--accent-blue);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .btn-send:hover { background: #0860ca; }
+
+  /* Reports */
+  .reports-section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .reports-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .select-sm {
+    font-family: var(--sans);
+    font-size: 11px;
+    padding: 4px 7px;
+    border: 1px solid var(--border-2);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text-primary);
+    outline: none;
+    flex: 1;
+  }
+
+  .btn-refresh {
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 4px 9px;
+    border: 1px solid var(--border-2);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.12s;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .btn-refresh:hover { background: var(--bg-3); }
+
+  .reports-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+  }
+
+  .reports-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 60px;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-family: var(--sans);
+  }
+
+  /* Status bar */
+  .statusbar {
+    height: 24px;
+    background: var(--accent);
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    gap: 16px;
+    flex-shrink: 0;
+  }
+
+  .statusbar-item {
+    font-size: 11px;
+    color: rgba(255,255,255,0.85);
+    font-family: var(--mono);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .statusbar-item strong { color: white; font-weight: 600; }
+  .statusbar-spacer { flex: 1; }
+
+  /* Scrollbar global */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #b0b8c2; }
+
+  /* Section generate report btn */
+  .btn-generate {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 4px 9px;
+    background: transparent;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-family: var(--sans);
+    transition: all 0.12s;
+  }
+
+  .btn-generate:hover { background: var(--accent-light); }
+
+  .log-line {
+    padding: 1px 0;
+    color: var(--text-secondary);
+  }
+
+  .log-line .ts {
+    color: var(--text-muted);
+    margin-right: 8px;
+  }
+
+  .log-line .tag {
+    color: var(--accent-blue);
+    margin-right: 6px;
+  }
+
+  .log-placeholder {
+    color: var(--text-muted);
+    font-style: italic;
+    font-size: 11px;
+  }
+
+  /* Splitter drag logic */
+  #bottomPane { transition: height 0.05s; }
+
+  /* Dynamic tab container must flex to pass height to children */
+  #dynamicTabContents {
+    display: contents;
+  }
+
+  /* ── QUICK COMMANDS (settings) ── */
+  .color-swatch {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: border-color 0.12s, transform 0.1s;
+    flex-shrink: 0;
+  }
+  .color-swatch:hover { transform: scale(1.2); }
+  .color-swatch.active { border-color: var(--accent) !important; }
+
+  .custom-cmd-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 6px;
+    background: var(--bg);
+    transition: background 0.12s;
+  }
+  .custom-cmd-row:hover { background: var(--bg-2); }
+
+  .custom-cmd-preview {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: var(--radius);
+    font-family: var(--mono);
+    border: 1px solid var(--border-2);
+    white-space: nowrap;
+    flex-shrink: 0;
+    min-width: 80px;
+    text-align: center;
+  }
+
+  .custom-cmd-value {
+    flex: 1;
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--text-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .custom-cmd-actions { display: flex; gap: 4px; flex-shrink: 0; }
+
+  .cmd-row-btn {
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border-2);
+    background: transparent;
+    cursor: pointer;
+    font-family: var(--sans);
+    color: var(--text-secondary);
+    transition: all 0.12s;
+  }
+  .cmd-row-btn:hover { background: var(--bg-3); color: var(--text-primary); }
+  .cmd-row-btn.delete:hover { background: #ffebe9; color: var(--danger); border-color: #ffcdd2; }
+
+  /* ── PERMANENT TERMINAL PANEL ── */
+  .terminal-panel {
+    height: 200px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--border);
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .terminal-tabbar {
+    display: flex;
+    align-items: stretch;
+    background: var(--bg-2);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    padding: 0 4px;
+  }
+
+  .terminal-tab {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0 12px;
+    height: 32px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    color: var(--text-muted);
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .terminal-tab.active {
+    color: var(--text-primary);
+    border-bottom-color: var(--accent);
+  }
+
+  .terminal-tabbar-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding-right: 4px;
+  }
+
+  .terminal-input-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-top: 1px solid var(--border);
+    background: var(--bg-2);
+    flex-shrink: 0;
+  }
+
+  .terminal-prompt {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--accent);
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .terminal-cmd-pills {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .terminal-input-bar .cmd-input {
+    flex: 1;
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 4px 8px;
+    border: 1px solid var(--border-2);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text-primary);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .terminal-input-bar .cmd-input:focus { border-color: var(--accent-blue); }
+  .terminal-input-bar .cmd-input::placeholder { color: var(--text-muted); }
+
+  /* ── DEVICE LOG ── */
+  .device-log-row {
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    transition: background 0.1s;
+    cursor: default;
+  }
+  .device-log-row:hover { background: var(--bg-2); }
+  .device-log-row[data-level="warn"] { background: #fffbf0; }
+  .device-log-row[data-level="warn"]:hover { background: #fff5d6; }
+  .device-log-row[data-level="error"] { background: #fff0f0; }
+  .device-log-row[data-level="error"]:hover { background: #ffe5e5; }
+
+  .dlr-ts  { width:160px; padding:7px 14px; color:var(--text-muted); flex-shrink:0; font-size:11px; }
+  .dlr-level { width:90px; padding:7px 10px; flex-shrink:0; }
+  .dlr-device { width:100px; padding:7px 10px; color:var(--accent-blue); font-weight:500; flex-shrink:0; font-size:11px; }
+  .dlr-msg { padding:7px 10px; color:var(--text-primary); }
+
+  .dlr-badge {
+    display:inline-flex;
+    align-items:center;
+    padding:2px 6px;
+    border-radius:3px;
+    font-size:10px;
+    font-weight:700;
+    letter-spacing:.04em;
+  }
+  .dlr-badge.info  { background:var(--tag-bg); color:var(--accent-blue); }
+  .dlr-badge.warn  { background:#fff8c5; color:var(--warning); }
+  .dlr-badge.error { background:#ffebe9; color:var(--danger); }
+
+  /* ── SETTINGS TAB ── */
+  .settings-layout {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .settings-sidebar {
+    width: 220px;
+    flex-shrink: 0;
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    background: var(--bg-2);
+    padding: 8px 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .settings-sidebar::-webkit-scrollbar { width: 4px; }
+  .settings-sidebar::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: 2px; }
+
+  .settings-search {
+    padding: 0 10px 8px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 6px;
+  }
+
+  .settings-search input {
+    width: 100%;
+    font-family: var(--sans);
+    font-size: 12px;
+    padding: 5px 9px 5px 28px;
+    border: 1px solid var(--border-2);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text-primary);
+    outline: none;
+    transition: border-color 0.15s;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16' fill='%238c959f'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.099zm-5.242 1.656a5.5 5.5 0 1 1 0-11 5.5 5.5 0 0 1 0 11z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: 8px center;
+  }
+
+  .settings-search input:focus { border-color: var(--accent-blue); }
+
+  .settings-nav-group { margin-bottom: 2px; }
+
+  .settings-nav-section {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    padding: 6px 14px 3px;
+  }
+
+  .settings-nav-item {
+    font-size: 12px;
+    padding: 5px 14px 5px 22px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    border-left: 2px solid transparent;
+    transition: all 0.1s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .settings-nav-item:hover { background: var(--bg-3); color: var(--text-primary); }
+
+  .settings-nav-item.active {
+    color: var(--accent);
+    border-left-color: var(--accent);
+    background: var(--accent-light);
+    font-weight: 500;
+  }
+
+  .settings-nav-item .nav-count {
+    margin-left: auto;
+    font-size: 10px;
+    background: var(--bg-3);
+    color: var(--text-muted);
+    padding: 1px 5px;
+    border-radius: 8px;
+  }
+
+  .settings-main {
+    flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+  }
+
+  .settings-main::-webkit-scrollbar { width: 6px; }
+  .settings-main::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: 3px; }
+
+  .settings-topbar {
+    position: sticky;
+    top: 0;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 24px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    z-index: 10;
+  }
+
+  .settings-tabs-inner {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: -1px;
+  }
+
+  .settings-tab-inner {
+    font-size: 12px;
+    font-weight: 500;
+    padding: 6px 16px;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.12s;
+  }
+
+  .settings-tab-inner.active { color: var(--text-primary); border-bottom-color: var(--accent-blue); }
+  .settings-tab-inner:hover:not(.active) { color: var(--text-secondary); }
+
+  .settings-content { padding: 0 24px 32px; }
+
+  .settings-section-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: var(--text-muted);
+    padding: 20px 0 8px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 2px;
+  }
+
+  .settings-item {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .settings-item:last-child { border-bottom: none; }
+
+  .settings-item-info { flex: 1; min-width: 0; }
+
+  .settings-item-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-primary);
+    margin-bottom: 3px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .settings-item-label .setting-path {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--text-muted);
+    font-family: var(--mono);
+  }
+
+  .settings-item-desc {
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+    margin-bottom: 8px;
+  }
+
+  .settings-item-control { flex-shrink: 0; padding-top: 2px; }
+
+  /* Toggle switch */
+  .toggle {
+    position: relative;
+    width: 36px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+
+  .toggle input { opacity: 0; width: 0; height: 0; }
+
+  .toggle-track {
+    position: absolute;
+    inset: 0;
+    background: var(--border-2);
+    border-radius: 20px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .toggle-track::after {
+    content: '';
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    left: 3px;
+    top: 3px;
+    background: white;
+    border-radius: 50%;
+    transition: transform 0.2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,.2);
+  }
+
+  .toggle input:checked + .toggle-track { background: var(--accent); }
+  .toggle input:checked + .toggle-track::after { transform: translateX(16px); }
+
+  /* Select */
+  .settings-select {
+    font-family: var(--sans);
+    font-size: 12px;
+    padding: 5px 28px 5px 9px;
+    border: 1px solid var(--border-2);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text-primary);
+    outline: none;
+    cursor: pointer;
+    min-width: 160px;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 16 16' fill='%238c959f'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+  }
+
+  .settings-select:focus { border-color: var(--accent-blue); }
+
+  /* Number input */
+  .settings-number {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 5px 9px;
+    border: 1px solid var(--border-2);
+    border-radius: var(--radius);
+    background: var(--bg);
+    color: var(--text-primary);
+    outline: none;
+    width: 90px;
+    text-align: right;
+  }
+
+  .settings-number:focus { border-color: var(--accent-blue); }
+
+  /* Tag for modified */
+  .tag-modified {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 5px;
+    background: #fff8c5;
+    color: var(--warning);
+    border: 1px solid #e6c87a;
+    border-radius: 3px;
+    letter-spacing: .02em;
+  }
+
+  /* Reset link */
+  .reset-link {
+    font-size: 11px;
+    color: var(--accent-blue);
+    cursor: pointer;
+    text-decoration: none;
+    margin-top: 3px;
+    display: inline-block;
+  }
+
+  .reset-link:hover { text-decoration: underline; }
+
+  /* Inline code tag */
+  .icode {
+    font-family: var(--mono);
+    font-size: 11px;
+    background: var(--bg-3);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 1px 5px;
+    color: var(--accent-orange);
+  }
+</style>
+</head>
+<body>
+
+<!-- TITLE BAR -->
+<div class="titlebar">
+  <div class="titlebar-logo">
+    <!-- BLE Logo SVG -->
+    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M6.5 7.5L17.5 16.5M17.5 7.5L6.5 16.5M12 4V20M6.5 7.5L12 4L17.5 7.5M6.5 16.5L12 20L17.5 16.5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <span class="titlebar-title">MRS BLE Scanner — v0.4.0</span>
+  <div class="titlebar-spacer"></div>
+  <div class="titlebar-status">
+    <div class="status-dot"></div>
+    Status: Ready
+  </div>
+  <div class="titlebar-controls">
+    <button class="win-btn win-close"></button>
+    <button class="win-btn win-min"></button>
+    <button class="win-btn win-max"></button>
+  </div>
+</div>
+
+<!-- TOOLBAR -->
+<div class="toolbar">
+  <div class="toolbar-group">
+    <button class="btn btn-primary" id="btnScan" onclick="toggleScan(this)">
+      <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-1 0v-1A.5.5 0 0 1 8 1zm0 11a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-1 0v-1A.5.5 0 0 1 8 12zm7-5a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1 0-1h1a.5.5 0 0 1 .5.5zM2 8a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1 0-1h1A.5.5 0 0 1 2 8zm10.243-5.657a.5.5 0 0 1 0 .707l-.707.707a.5.5 0 1 1-.707-.707l.707-.707a.5.5 0 0 1 .707 0zM4.464 11.536a.5.5 0 0 1 0 .707l-.707.707a.5.5 0 0 1-.707-.707l.707-.707a.5.5 0 0 1 .707 0zM11.536 11.536a.5.5 0 0 1-.707 0l-.707-.707a.5.5 0 0 1 .707-.707l.707.707a.5.5 0 0 1 0 .707zM4.464 4.464a.5.5 0 0 1-.707 0l-.707-.707a.5.5 0 0 1 .707-.707l.707.707a.5.5 0 0 1 0 .707z"/></svg>
+      Start Scan
+    </button>
+    <button class="btn btn-secondary" disabled id="btnConnect">
+      <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M9.5 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-1 0v-1a.5.5 0 0 1 .5-.5zm-3 0a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-1 0v-1a.5.5 0 0 1 .5-.5zM8 7a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0V8a1 1 0 0 0-1-1zm0 2.5a.5.5 0 0 1-.5-.5V8a.5.5 0 0 1 1 0v1a.5.5 0 0 1-.5.5z"/></svg>
+      Connect
+    </button>
+    <button class="btn btn-danger" disabled id="btnDisconnect">
+      <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M11 1.5a.5.5 0 0 0-1 0v1a.5.5 0 0 0 1 0v-1zm-5 0a.5.5 0 0 0-1 0v1a.5.5 0 0 0 1 0v-1zm7.5 5a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1h1zM3.5 7a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1h1zm.147 3.146a.5.5 0 0 0 .707.707l.707-.707a.5.5 0 0 0-.707-.707l-.707.707zm9.192 0a.5.5 0 0 0-.707 0l-.707.707a.5.5 0 0 0 .707.707l.707-.707a.5.5 0 0 0 0-.707zM8 5a3 3 0 1 0 0 6A3 3 0 0 0 8 5z"/></svg>
+      Disconnect
+    </button>
+  </div>
+  <div class="toolbar-divider"></div>
+  <span class="badge badge-disconnected" id="badgeConn">
+    <svg width="8" height="8" viewBox="0 0 8 8" fill="currentColor"><circle cx="4" cy="4" r="3"/></svg>
+    Disconnected
+  </span>
+  <span class="badge badge-sensor">Sensor Type: Unknown</span>
+  <span class="badge badge-nb">NB_SHOW: OFF</span>
+  <div class="toolbar-spacer"></div>
+  <button class="btn btn-ghost" style="font-size:11px" onclick="openSettingsTab()">
+    <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492zM5.754 8a2.246 2.246 0 1 1 4.492 0 2.246 2.246 0 0 1-4.492 0z"/><path d="M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52l-.094-.319z"/></svg>
+    Settings
+  </button>
+</div>
+
+<!-- APP BODY -->
+<div class="app-body">
+
+  <!-- LEFT PANEL -->
+  <div class="left-panel">
+    <div class="tabs" id="tabBar">
+      <!-- Static tab: Sensor Stream (never closeable) -->
+      <div class="tab active" id="tab-static" onclick="activateTab('static')">
+        <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M0 4a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1V4zm1 0v8h14V4H1z"/></svg>
+        Sensor Stream
+      </div>
+      <!-- Dynamic tabs injected here by JS -->
+      <div class="tab-add-btn" id="tabAddBtn" onclick="addTab()" title="New tab">
+        <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/></svg>
+      </div>
+    </div>
+
+    <!-- ── SHARED TAB VIEWPORT ── -->
+    <div id="tabViewport" style="flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden; position:relative;">
+
+      <!-- Sensor Stream pane (static) -->
+      <div class="pane" style="flex:1; min-height:0;" id="tabContent-static">
+        <div class="pane-header">
+          Sensor Data Stream
+          <div class="pane-actions">
+            <button class="icon-btn" title="Clear">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/><path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1z"/></svg>
+            </button>
+            <button class="icon-btn" title="Export">
+              <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/><path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="pane-content" id="sensorStream">
+          <div class="pane-empty" id="sensorEmpty">
+            <svg width="32" height="32" viewBox="0 0 16 16" fill="currentColor"><path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/><path d="M7.002 11a1 1 0 1 1 2 0 1 1 0 0 1-2 0zM7.1 4.995a.905.905 0 1 1 1.8 0l-.35 3.507a.553.553 0 0 1-1.1 0L7.1 4.995z"/></svg>
+            <span>No data — start scan and connect to a device</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dynamic tab content panes injected here by JS -->
+      <div id="dynamicTabContents"></div>
+
+    </div><!-- end #tabViewport -->
+
+    <!-- ── PERMANENT TERMINAL PANEL (always visible, like VS Code terminal) ── -->
+    <div class="resizer" id="resizer"></div>
+    <div class="terminal-panel" id="terminalPanel">
+
+      <!-- Terminal tab bar -->
+      <div class="terminal-tabbar">
+        <div class="terminal-tab active">
+          <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M6 9a.5.5 0 0 1 .5-.5h3a.5.5 0 0 1 0 1h-3A.5.5 0 0 1 6 9zM3.854 4.146a.5.5 0 1 0-.708.708L4.793 6.5 3.146 8.146a.5.5 0 1 0 .708.708l2-2a.5.5 0 0 0 0-.708l-2-2z"/></svg>
+          TRANSMIT LOG
+        </div>
+        <div class="terminal-tabbar-actions">
+          <button class="icon-btn" title="Clear log" onclick="document.getElementById('txLog').innerHTML='<div class=log-placeholder>Log cleared.</div>'">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/><path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1z"/></svg>
+          </button>
+          <button class="icon-btn" title="Minimize terminal" onclick="toggleTerminal()">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M4 8a.5.5 0 0 1 .5-.5h7a.5.5 0 0 1 0 1h-7A.5.5 0 0 1 4 8z"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Log output -->
+      <div class="pane-content" id="txLog" style="flex:1; min-height:0; font-size:12px;">
+        <div class="log-placeholder">Awaiting transmit events...</div>
+      </div>
+
+      <!-- Command input bar — just the text box + send, pinned under the log -->
+      <div class="terminal-input-bar">
+        <span class="terminal-prompt">›</span>
+        <input class="cmd-input" id="cmdInput" placeholder="Type command or bundle: NB_SHOW+TEST_PACKET" onkeydown="if(event.key==='Enter') sendCmd()">
+        <button class="btn-send" onclick="sendCmd()">Send</button>
+      </div>
+
+    </div><!-- end terminal panel -->
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="right-panel">
+
+    <!-- NHR Device Queue -->
+    <div class="right-section" style="min-height: 130px;">
+      <div class="right-section-header" onclick="toggleSection(this)">
+        NHR Device Queue
+        <span class="section-toggle">▾</span>
+      </div>
+      <div class="right-section-body">
+        <div class="device-empty">No devices detected</div>
+      </div>
+    </div>
+
+    <!-- Command Console -->
+    <div class="right-section">
+      <div class="right-section-header" onclick="toggleSection(this)">
+        Command Console
+        <span class="section-toggle">▾</span>
+      </div>
+      <div class="cmd-buttons">
+        <button class="cmd-btn" onclick="fillCmd('EasyTest')">EasyTest</button>
+        <button class="cmd-btn" onclick="fillCmd('TEST_PACKET')">TEST_PACKET</button>
+        <button class="cmd-btn" onclick="fillCmd('NB_SHOW')">NB_SHOW</button>
+        <button class="btn-generate" onclick="generateReport()">Generate Report</button>
+      </div>
+    </div>
+
+    <!-- Reports -->
+    <div class="reports-section">
+      <div class="right-section-header" onclick="toggleSection(this)">
+        Reports
+        <span class="section-toggle">▾</span>
+      </div>
+      <div class="reports-toolbar">
+        <select class="select-sm" id="sortSelect">
+          <option>Newest first</option>
+          <option>Oldest first</option>
+        </select>
+        <button class="btn-refresh" onclick="refreshReports()">
+          <svg width="11" height="11" viewBox="0 0 16 16" fill="currentColor"><path d="M11.534 7h3.932a.25.25 0 0 1 .192.41l-1.966 2.36a.25.25 0 0 1-.384 0l-1.966-2.36a.25.25 0 0 1 .192-.41zm-11 2h3.932a.25.25 0 0 0 .192-.41L2.692 6.23a.25.25 0 0 0-.384 0L.342 8.59A.25.25 0 0 0 .534 9z"/><path d="M8 3c-1.552 0-2.94.707-3.857 1.818a.5.5 0 1 1-.771-.636A6.002 6.002 0 0 1 13.917 7H12.9A5.002 5.002 0 0 0 8 3zM3.1 9a5.002 5.002 0 0 0 8.757 2.182.5.5 0 1 1 .771.636A6.002 6.002 0 0 1 2.083 9H3.1z"/></svg>
+          Refresh
+        </button>
+      </div>
+      <div class="reports-body">
+        <div class="reports-empty" id="reportsEmpty">No reports generated yet</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- STATUS BAR -->
+<div class="statusbar">
+  <span class="statusbar-item">
+    <svg width="10" height="10" viewBox="0 0 16 16" fill="rgba(255,255,255,0.7)"><path d="M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492z"/></svg>
+    <strong>MRS BLE Scanner</strong>
+  </span>
+  <span class="statusbar-item">v0.4.0</span>
+  <span class="statusbar-item" id="sbStatus">● Disconnected</span>
+  <div class="statusbar-spacer"></div>
+  <span class="statusbar-item" id="sbTime"></span>
+</div>
+
+<script>
+  // ── SETTINGS TAB ──
+  let settingsTabId = null;
+
+  function openSettingsTab() {
+    // If already open, just focus it
+    if (settingsTabId && document.getElementById('tab-' + settingsTabId)) {
+      activateTab(settingsTabId);
+      return;
+    }
+
+    const id = 'settings-' + Date.now();
+    settingsTabId = id;
+
+    // Create tab pill
+    const tab = document.createElement('div');
+    tab.className = 'tab';
+    tab.id = 'tab-' + id;
+    tab.innerHTML = `
+      <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492zM5.754 8a2.246 2.246 0 1 1 4.492 0 2.246 2.246 0 0 1-4.492 0z"/><path d="M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52l-.094-.319z"/></svg>
+      <span class="tab-label">Settings</span>
+      <button class="tab-close" title="Close" onclick="closeTab(event, '${id}'); settingsTabId=null;">
+        <svg width="9" height="9" viewBox="0 0 10 10" fill="currentColor">
+          <path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </button>
+    `;
+    tab.addEventListener('click', (e) => {
+      if (!e.target.closest('.tab-close')) activateTab(id);
+    });
+
+    const addBtn = document.getElementById('tabAddBtn');
+    addBtn.parentNode.insertBefore(tab, addBtn);
+
+    // Build settings pane — clone from template to avoid backtick/innerHTML issues
+    const pane = document.createElement('div');
+    pane.className = 'pane';
+    pane.id = 'tabContent-' + id;
+    pane.style.cssText = 'flex:1; min-height:0; display:none; flex-direction:column; overflow:hidden;';
+    const tmpl = document.getElementById('settingsPaneTemplate');
+    pane.appendChild(tmpl.content.cloneNode(true));    document.getElementById('dynamicTabContents').appendChild(pane);
+    activateTab(id);
+    logTx('SYS', 'Settings opened');
+  }
+
+  function setNavActive(el, section) {
+    el.closest('.settings-sidebar').querySelectorAll('.settings-nav-item').forEach(i => i.classList.remove('active'));
+    el.classList.add('active');
+    // Scroll to section
+    const main = el.closest('.settings-layout').querySelector('.settings-main');
+    const titles = main.querySelectorAll('.settings-section-title');
+    for (const t of titles) {
+      if (t.textContent.trim().toLowerCase() === section.replace(/([A-Z])/g, ' $1').trim().toLowerCase()
+          || t.textContent.trim().toLowerCase().includes(section.toLowerCase())) {
+        t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        break;
+      }
+    }
+  }
+
+  function setSettingsScope(el, scope) {
+    el.closest('.settings-tabs-inner').querySelectorAll('.settings-tab-inner').forEach(t => t.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  function filterSettings(query) {
+    const q = query.toLowerCase();
+    document.querySelectorAll('.settings-item').forEach(item => {
+      const searchData = (item.dataset.search || '') + ' ' + item.textContent.toLowerCase();
+      item.style.display = searchData.includes(q) ? '' : 'none';
+    });
+  }
+
+  // ── TAB SYSTEM ──
+  let tabCounter = 0;
+  let activeTabId = 'static';
+
+  const TAB_ICONS = [
+    `<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M1.5 1.5A.5.5 0 0 1 2 1h12a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-.128.334L10 8.692V13.5a.5.5 0 0 1-.342.474l-3 1A.5.5 0 0 1 6 14.5V8.692L1.628 3.834A.5.5 0 0 1 1.5 3.5v-2z"/></svg>`,
+    `<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M14 1a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H4.414A2 2 0 0 0 3 11.586l-2 2V2a1 1 0 0 1 1-1h12zM2 0a2 2 0 0 0-2 2v12.793a.5.5 0 0 0 .854.353l2.853-2.853A1 1 0 0 1 4.414 12H14a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2H2z"/></svg>`,
+    `<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M6 12.5a.5.5 0 0 1 .5-.5h3a.5.5 0 0 1 0 1h-3a.5.5 0 0 1-.5-.5ZM3 8.062C3 6.76 4.235 5.765 5.53 5.886a26.58 26.58 0 0 0 4.94 0C11.765 5.765 13 6.76 13 8.062v1.157a.933.933 0 0 1-.765.935c-.845.147-2.34.346-4.235.346-1.895 0-3.39-.2-4.235-.346A.933.933 0 0 1 3 9.219V8.062Zm4.542-.827a.25.25 0 0 0-.217.068l-.92.9a24.767 24.767 0 0 1-1.871-.183.25.25 0 0 0-.068.495c.55.076 1.232.149 2.02.193a.25.25 0 0 0 .189-.071l.754-.736.847 1.71a.25.25 0 0 0 .404.062l.932-.97a25.286 25.286 0 0 0 1.922-.188.25.25 0 0 0-.068-.495c-.538.074-1.207.145-1.98.189a.25.25 0 0 0-.166.076l-.754.785-.842-1.7a.25.25 0 0 0-.182-.134Z"/></svg>`,
+  ];
+
+  const TAB_NAMES = ['Device Log', 'Console', 'Diagnostics', 'Raw Packets', 'Settings View', 'Signal Monitor'];
+
+  function activateTab(id) {
+    const isStatic = id === 'static';
+
+    // Hide ALL panes
+    document.querySelectorAll('#dynamicTabContents .pane').forEach(p => p.style.display = 'none');
+    document.getElementById('tabContent-static').style.display = 'none';
+
+    if (isStatic) {
+      document.getElementById('tabContent-static').style.display = 'flex';
+    } else {
+      const content = document.getElementById('tabContent-' + id);
+      if (content) {
+        content.style.display = 'flex';
+        content.style.flex = '1';
+        content.style.minHeight = '0';
+        content.style.overflow = 'hidden';
+      }
+    }
+
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    const tabEl = document.getElementById('tab-' + id);
+    if (tabEl) tabEl.classList.add('active');
+
+    activeTabId = id;
+  }
+
+  function addTab() {
+    tabCounter++;
+    const id = 'dyn-' + tabCounter;
+    const name = TAB_NAMES[(tabCounter - 1) % TAB_NAMES.length];
+    const icon = TAB_ICONS[(tabCounter - 1) % TAB_ICONS.length];
+
+    // Create tab pill
+    const tab = document.createElement('div');
+    tab.className = 'tab';
+    tab.id = 'tab-' + id;
+    tab.innerHTML = `
+      ${icon}
+      <span class="tab-label">${name}</span>
+      <button class="tab-close" title="Close tab" onclick="closeTab(event, '${id}')">
+        <svg width="9" height="9" viewBox="0 0 10 10" fill="currentColor">
+          <path d="M1.5 1.5l7 7M8.5 1.5l-7 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </button>
+    `;
+    tab.addEventListener('click', (e) => {
+      if (!e.target.closest('.tab-close')) activateTab(id);
+    });
+
+    // Insert before the + button
+    const addBtn = document.getElementById('tabAddBtn');
+    addBtn.parentNode.insertBefore(tab, addBtn);
+
+    // Create content pane
+    const pane = document.createElement('div');
+    pane.className = 'pane';
+    pane.id = 'tabContent-' + id;
+    pane.style.cssText = 'flex:1; min-height:0; display:none; flex-direction:column; overflow:hidden;';
+    pane.innerHTML = `
+      <div class="pane-header">
+        ${name}
+        <div class="pane-actions">
+          <button class="icon-btn" title="Clear">
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/><path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1z"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="pane-content">
+        <div class="pane-empty">
+          <svg width="28" height="28" viewBox="0 0 16 16" fill="currentColor" style="opacity:.25"><path d="M14.5 3a.5.5 0 0 1 .5.5v9a.5.5 0 0 1-.5.5h-13a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h13zm-13-1A1.5 1.5 0 0 0 0 3.5v9A1.5 1.5 0 0 0 1.5 14h13a1.5 1.5 0 0 0 1.5-1.5v-9A1.5 1.5 0 0 0 14.5 2h-13z"/></svg>
+          <span>${name} — no data yet</span>
+        </div>
+      </div>
+    `;
+    document.getElementById('dynamicTabContents').appendChild(pane);
+
+    activateTab(id);
+    logTx('SYS', `Tab opened: ${name}`);
+  }
+
+  function closeTab(e, id) {
+    e.stopPropagation();
+    const tab = document.getElementById('tab-' + id);
+    const content = document.getElementById('tabContent-' + id);
+
+    // Animate out
+    tab.style.transition = 'all 0.15s';
+    tab.style.opacity = '0';
+    tab.style.maxWidth = '0';
+    tab.style.padding = '0';
+    tab.style.overflow = 'hidden';
+
+    setTimeout(() => {
+      tab.remove();
+      if (content) content.remove();
+
+      // If we closed the active tab, fall back to static
+      if (activeTabId === id) {
+        activateTab('static');
+      }
+    }, 150);
+
+    logTx('SYS', `Tab closed: ${tab.querySelector('.tab-label')?.textContent || id}`);
+  }
+
+  // Tab switching (legacy stub kept for safety)
+  function switchTab() {}
+
+  // Time in status bar
+  function updateTime() {
+    const now = new Date();
+    document.getElementById('sbTime').textContent = now.toLocaleTimeString();
+  }
+  updateTime();
+  setInterval(updateTime, 1000);
+  // Ensure static tab content is visible on load
+  activateTab('static');
+
+  // Mouse-wheel scrolls tab bar horizontally
+  document.getElementById('tabBar').addEventListener('wheel', (e) => {
+    e.preventDefault();
+    document.getElementById('tabBar').scrollLeft += e.deltaY * 0.8;
+  }, { passive: false });
+
+  // Toggle scan
+  let scanning = false;
+  function toggleScan(btn) {
+    scanning = !scanning;
+    if (scanning) {
+      btn.textContent = '⏹ Stop Scan';
+      btn.style.background = '#cf222e';
+      btn.style.borderColor = '#cf222e';
+      logTx('SYS', 'BLE scan started');
+      document.getElementById('btnConnect').disabled = false;
+    } else {
+      btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-1 0v-1A.5.5 0 0 1 8 1zm0 11a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-1 0v-1A.5.5 0 0 1 8 12zm7-5a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1 0-1h1a.5.5 0 0 1 .5.5zM2 8a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1 0-1h1A.5.5 0 0 1 2 8z"/></svg> Start Scan`;
+      btn.style.background = '';
+      btn.style.borderColor = '';
+      logTx('SYS', 'BLE scan stopped');
+      document.getElementById('btnConnect').disabled = true;
+    }
+  }
+
+  // Fill command input
+  function fillCmd(cmd) {
+    const input = document.getElementById('cmdInput');
+    input.value = input.value ? input.value + '+' + cmd : cmd;
+    input.focus();
+  }
+
+  // Send command
+  function sendCmd() {
+    const input = document.getElementById('cmdInput');
+    const val = input.value.trim();
+    if (!val) return;
+    logTx('TX', val);
+    input.value = '';
+  }
+
+  // Generate report
+  function generateReport() {
+    logTx('RPT', 'Report generation requested');
+    const body = document.querySelector('.reports-body');
+    const empty = document.getElementById('reportsEmpty');
+    if (empty) empty.remove();
+    const ts = new Date().toLocaleTimeString();
+    const item = document.createElement('div');
+    item.style.cssText = 'padding:6px 8px;border:1px solid var(--border);border-radius:5px;margin-bottom:6px;font-size:11px;background:var(--bg-2);cursor:pointer;transition:background .12s';
+    item.innerHTML = `<div style="font-family:var(--mono);color:var(--accent);font-weight:600">RPT_${Date.now().toString(36).toUpperCase()}</div><div style="color:var(--text-muted);margin-top:2px">${ts}</div>`;
+    item.onmouseenter = () => item.style.background = 'var(--bg-3)';
+    item.onmouseleave = () => item.style.background = 'var(--bg-2)';
+    body.insertBefore(item, body.firstChild);
+  }
+
+  // Refresh reports
+  function refreshReports() {
+    logTx('SYS', 'Reports refreshed');
+  }
+
+  // Log to transmit log
+  function logTx(tag, msg) {
+    const log = document.getElementById('txLog');
+    const placeholder = log.querySelector('.log-placeholder');
+    if (placeholder) placeholder.remove();
+    const now = new Date();
+    const ts = `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}.${now.getMilliseconds().toString().padStart(3,'0')}`;
+    const line = document.createElement('div');
+    line.className = 'log-line';
+    line.innerHTML = `<span class="ts">${ts}</span><span class="tag">[${tag}]</span>${msg}`;
+    log.appendChild(line);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  // Section toggle
+  function toggleSection(header) {
+    const body = header.nextElementSibling;
+    const arrow = header.querySelector('.section-toggle');
+    if (body.style.display === 'none') {
+      body.style.display = '';
+      arrow.style.transform = '';
+    } else {
+      body.style.display = 'none';
+      arrow.style.transform = 'rotate(-90deg)';
+    }
+  }
+
+  // ── QUICK COMMANDS SYSTEM ──
+  const COLOR_MAP = {
+    default: { bg: 'var(--bg-3)',  text: 'var(--text-primary)', border: 'var(--border-2)' },
+    blue:    { bg: '#ddf4ff',      text: '#0969da',             border: '#c8e1ff' },
+    green:   { bg: '#d1fae5',      text: '#1a7f37',             border: '#a7f3d0' },
+    yellow:  { bg: '#fff8c5',      text: '#9a6700',             border: '#e6c87a' },
+    red:     { bg: '#ffebe9',      text: '#cf222e',             border: '#ffcdd2' },
+    purple:  { bg: '#f3e8ff',      text: '#7c3aed',             border: '#ddd6fe' },
+  };
+
+  // Storage: array of { id, label, value, color }
+  let customCommands = JSON.parse(localStorage.getItem('mrs_custom_cmds') || '[]');
+  let selectedColor = 'default';
+
+  function saveCommands() {
+    localStorage.setItem('mrs_custom_cmds', JSON.stringify(customCommands));
+  }
+
+  function pickColor(el) {
+    document.querySelectorAll('#colorPicker .color-swatch').forEach(s => s.classList.remove('active'));
+    el.classList.add('active');
+    selectedColor = el.dataset.color;
+  }
+
+  function addCustomCommand() {
+    const labelEl = document.getElementById('newCmdLabel');
+    const valueEl = document.getElementById('newCmdValue');
+    const errEl   = document.getElementById('cmdFormError');
+
+    const label = labelEl.value.trim();
+    const value = valueEl.value.trim();
+
+    // Validation
+    if (!label) { showCmdError('Button label is required.'); labelEl.focus(); return; }
+    if (!value) { showCmdError('Command / bundle is required.'); valueEl.focus(); return; }
+    if (label.length > 24) { showCmdError('Label must be 24 characters or fewer.'); return; }
+    if (customCommands.find(c => c.label.toLowerCase() === label.toLowerCase())) {
+      showCmdError('A command with that label already exists.'); return;
+    }
+
+    errEl.style.display = 'none';
+
+    const cmd = { id: Date.now(), label, value, color: selectedColor };
+    customCommands.push(cmd);
+    saveCommands();
+
+    // Clear form
+    labelEl.value = '';
+    valueEl.value = '';
+    selectedColor = 'default';
+    document.querySelectorAll('#colorPicker .color-swatch').forEach((s, i) => s.classList.toggle('active', i === 0));
+
+    renderCmdList();
+    renderConsoleBtns();
+    logTx('SYS', 'Custom command added: ' + label);
+  }
+
+  function showCmdError(msg) {
+    const el = document.getElementById('cmdFormError');
+    if (!el) return;
+    el.textContent = msg;
+    el.style.display = 'block';
+    setTimeout(() => { if (el) el.style.display = 'none'; }, 3000);
+  }
+
+  function deleteCustomCommand(id) {
+    customCommands = customCommands.filter(c => c.id !== id);
+    saveCommands();
+    renderCmdList();
+    renderConsoleBtns();
+    logTx('SYS', 'Custom command removed');
+  }
+
+  function editCustomCommand(id) {
+    const cmd = customCommands.find(c => c.id === id);
+    if (!cmd) return;
+    const labelEl = document.getElementById('newCmdLabel');
+    const valueEl = document.getElementById('newCmdValue');
+    if (!labelEl || !valueEl) return;
+
+    // Pre-fill form with existing values
+    labelEl.value = cmd.label;
+    valueEl.value = cmd.value;
+    selectedColor = cmd.color;
+
+    // Update color picker UI
+    document.querySelectorAll('#colorPicker .color-swatch').forEach(s => {
+      s.classList.toggle('active', s.dataset.color === cmd.color);
+    });
+
+    // Remove old entry
+    customCommands = customCommands.filter(c => c.id !== id);
+    saveCommands();
+    renderCmdList();
+    renderConsoleBtns();
+
+    labelEl.focus();
+    labelEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    logTx('SYS', 'Editing command: ' + cmd.label);
+  }
+
+  function moveCommand(id, dir) {
+    const idx = customCommands.findIndex(c => c.id === id);
+    if (idx < 0) return;
+    const newIdx = idx + dir;
+    if (newIdx < 0 || newIdx >= customCommands.length) return;
+    [customCommands[idx], customCommands[newIdx]] = [customCommands[newIdx], customCommands[idx]];
+    saveCommands();
+    renderCmdList();
+    renderConsoleBtns();
+  }
+
+  function renderCmdList() {
+    const list  = document.getElementById('customCmdList');
+    const empty = document.getElementById('customCmdEmpty');
+    if (!list) return;
+
+    list.innerHTML = '';
+    if (customCommands.length === 0) {
+      if (empty) empty.style.display = '';
+      return;
+    }
+    if (empty) empty.style.display = 'none';
+
+    customCommands.forEach((cmd, idx) => {
+      const c = COLOR_MAP[cmd.color] || COLOR_MAP.default;
+      const row = document.createElement('div');
+      row.className = 'custom-cmd-row';
+      row.innerHTML =
+        '<div class="custom-cmd-preview" style="background:' + c.bg + ';color:' + c.text + ';border-color:' + c.border + '">' + escHtml(cmd.label) + '</div>' +
+        '<div class="custom-cmd-value">' + escHtml(cmd.value) + '</div>' +
+        '<div class="custom-cmd-actions">' +
+          '<button class="cmd-row-btn" title="Move up" onclick="moveCommand(' + cmd.id + ',-1)"' + (idx===0?' disabled style="opacity:.35"':'') + '>↑</button>' +
+          '<button class="cmd-row-btn" title="Move down" onclick="moveCommand(' + cmd.id + ',1)"' + (idx===customCommands.length-1?' disabled style="opacity:.35"':'') + '>↓</button>' +
+          '<button class="cmd-row-btn" onclick="editCustomCommand(' + cmd.id + ')">Edit</button>' +
+          '<button class="cmd-row-btn delete" onclick="deleteCustomCommand(' + cmd.id + ')">Delete</button>' +
+        '</div>';
+      list.appendChild(row);
+    });
+  }
+
+  function renderConsoleBtns() {
+    // Remove old custom btns from right panel cmd-buttons
+    document.querySelectorAll('.cmd-btn[data-custom]').forEach(b => b.remove());
+    const container = document.querySelector('.cmd-buttons');
+    if (!container) return;
+
+    customCommands.forEach(cmd => {
+      const c = COLOR_MAP[cmd.color] || COLOR_MAP.default;
+      const btn = document.createElement('button');
+      btn.className = 'cmd-btn';
+      btn.dataset.custom = cmd.id;
+      btn.textContent = cmd.label;
+      btn.title = cmd.value;
+      btn.style.cssText = 'background:' + c.bg + ';color:' + c.text + ';border-color:' + c.border + ';';
+      btn.onclick = () => fillCmd(cmd.value);
+      container.appendChild(btn);
+    });
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // Render on load
+  renderConsoleBtns();
+
+  // Re-render list when settings tab opens (since template is cloned fresh each time)
+  const _origOpenSettings = openSettingsTab;
+  openSettingsTab = function() {
+    _origOpenSettings();
+    // Small delay to allow DOM to be injected
+    setTimeout(() => { renderCmdList(); }, 50);
+  };
+
+  // Terminal toggle
+  let terminalCollapsed = false;
+  function toggleTerminal() {
+    const panel = document.getElementById('terminalPanel');
+    terminalCollapsed = !terminalCollapsed;
+    panel.style.height = terminalCollapsed ? '32px' : '200px';
+  }
+
+  // Resizer drag
+  const resizer = document.getElementById('resizer');
+  const terminalPanel = document.getElementById('terminalPanel');
+  let dragging = false, startY, startH;
+  resizer.addEventListener('mousedown', e => {
+    dragging = true;
+    startY = e.clientY;
+    startH = terminalPanel.offsetHeight;
+    resizer.classList.add('dragging');
+    document.body.style.cursor = 'ns-resize';
+    document.body.style.userSelect = 'none';
+  });
+  window.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    const delta = startY - e.clientY;
+    const newH = Math.max(80, Math.min(500, startH + delta));
+    terminalPanel.style.height = newH + 'px';
+  });
+  window.addEventListener('mouseup', () => {
+    if (dragging) {
+      dragging = false;
+      resizer.classList.remove('dragging');
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+    }
+  });
+</script>
+<!-- SETTINGS PANE TEMPLATE - lives in HTML so backtick/toggle CSS issues are avoided -->
+<template id="settingsPaneTemplate">
+  <div class="settings-layout">
+
+    <div class="settings-sidebar">
+      <div class="settings-search">
+        <input type="text" placeholder="Search settings" oninput="filterSettings(this.value)">
+      </div>
+      <div class="settings-nav-group">
+        <div class="settings-nav-item active" onclick="setNavActive(this, 'general')">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492z"/><path d="M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52l-.094-.319z"/></svg>
+          General
+        </div>
+        <div class="settings-nav-item" onclick="setNavActive(this, 'ble')">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-1 0v-1A.5.5 0 0 1 8 1zm0 11a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-1 0v-1A.5.5 0 0 1 8 12zm7-5a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1 0-1h1a.5.5 0 0 1 .5.5zM2 8a.5.5 0 0 1-.5.5h-1a.5.5 0 0 1 0-1h1A.5.5 0 0 1 2 8z"/></svg>
+          BLE Scanner
+          <span class="nav-count">3</span>
+        </div>
+        <div class="settings-nav-item" onclick="setNavActive(this, 'display')">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M0 4s0-2 2-2h12s2 0 2 2v6s0 2-2 2h-4c0 .667.083 1.167.25 1.5H11a.5.5 0 0 1 0 1H5a.5.5 0 0 1 0-1h.75c.167-.333.25-.833.25-1.5H2s-2 0-2-2V4zm1.398-.855a1.427 1.427 0 0 0-.254.302A1.467 1.467 0 0 0 1 4v6c0 .325.078.502.145.602.07.105.17.188.302.254a1.464 1.464 0 0 0 .538.143L2.5 11h11l.015-.001a1.465 1.465 0 0 0 .538-.143.758.758 0 0 0 .302-.254C14.922 10.502 15 10.325 15 10V4c0-.325-.078-.502-.145-.602a.757.757 0 0 0-.302-.254A1.46 1.46 0 0 0 13.5 3h-11c-.325 0-.502.078-.602.145z"/></svg>
+          Display
+        </div>
+        <div class="settings-nav-item" onclick="setNavActive(this, 'reporting')">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M0 0h1v15h15v1H0V0zm14.817 3.113a.5.5 0 0 1 .07.704l-4.5 5.5a.5.5 0 0 1-.74.037L7.06 6.767l-3.656 5.027a.5.5 0 0 1-.808-.588l4-5.5a.5.5 0 0 1 .758-.06l2.609 2.61 4.15-5.073a.5.5 0 0 1 .704-.07z"/></svg>
+          Reporting
+        </div>
+        <div class="settings-nav-item" onclick="setNavActive(this, 'commands')">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M6 9a.5.5 0 0 1 .5-.5h3a.5.5 0 0 1 0 1h-3A.5.5 0 0 1 6 9zM3.854 4.146a.5.5 0 1 0-.708.708L4.793 6.5 3.146 8.146a.5.5 0 1 0 .708.708l2-2a.5.5 0 0 0 0-.708l-2-2z"/></svg>
+          Quick Commands
+        </div>
+        <div class="settings-nav-item" onclick="setNavActive(this, 'advanced')">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M14 1a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h12zM2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2H2z"/><path d="M6.854 4.646a.5.5 0 0 1 0 .708L4.207 8l2.647 2.646a.5.5 0 0 1-.708.708l-3-3a.5.5 0 0 1 0-.708l3-3a.5.5 0 0 1 .708 0zm2.292 0a.5.5 0 0 0 0 .708L11.793 8l-2.647 2.646a.5.5 0 0 0 .708.708l3-3a.5.5 0 0 0 0-.708l-3-3a.5.5 0 0 0-.708 0z"/></svg>
+          Advanced
+        </div>
+      </div>
+    </div>
+
+    <div class="settings-main">
+      <div class="settings-topbar">
+        <div class="settings-tabs-inner">
+          <div class="settings-tab-inner active" onclick="setSettingsScope(this, 'user')">User</div>
+          <div class="settings-tab-inner" onclick="setSettingsScope(this, 'workspace')">Workspace</div>
+        </div>
+      </div>
+
+      <div class="settings-content">
+
+        <div class="settings-section-title">General</div>
+
+        <div class="settings-item" data-search="theme color appearance">
+          <div class="settings-item-info">
+            <div class="settings-item-label">MRS › Appearance: <span class="setting-path">theme</span> <span class="tag-modified">Modified</span></div>
+            <div class="settings-item-desc">Color theme for the interface. Controls panel colors, text contrast, and accent highlights.</div>
+            <a class="reset-link" onclick="this.closest('.settings-item').querySelector('select').value='Light (Default)'">Reset to default</a>
+          </div>
+          <div class="settings-item-control">
+            <select class="settings-select">
+              <option selected>Light (Default)</option>
+              <option>Light High Contrast</option>
+              <option>Dark</option>
+              <option>Dark High Contrast</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="settings-item" data-search="auto save autosave log">
+          <div class="settings-item-info">
+            <div class="settings-item-label">MRS › Log: <span class="setting-path">autoSave</span></div>
+            <div class="settings-item-desc">Controls whether transmit and sensor logs are automatically saved to disk on session end.</div>
+          </div>
+          <div class="settings-item-control">
+            <label class="toggle"><input type="checkbox" checked><div class="toggle-track"></div></label>
+          </div>
+        </div>
+
+        <div class="settings-item" data-search="font size text display">
+          <div class="settings-item-info">
+            <div class="settings-item-label">MRS › Editor: <span class="setting-path">fontSize</span></div>
+            <div class="settings-item-desc">Font size (in pixels) for the sensor stream and log output panels.</div>
+          </div>
+          <div class="settings-item-control">
+            <input class="settings-number" type="number" value="12" min="8" max="24">
+          </div>
+        </div>
+
+        <div class="settings-section-title">BLE Scanner</div>
+
+        <div class="settings-item" data-search="ble scan interval frequency">
+          <div class="settings-item-info">
+            <div class="settings-item-label">MRS › BLE: <span class="setting-path">scanInterval</span></div>
+            <div class="settings-item-desc">Scan window interval in milliseconds. Lower values increase sensitivity but consume more power. Default: <span class="icode">100</span></div>
+          </div>
+          <div class="settings-item-control">
+            <input class="settings-number" type="number" value="100" min="20" max="10240">
+          </div>
+        </div>
+
+        <div class="settings-item" data-search="ble rssi signal filter threshold">
+          <div class="settings-item-info">
+            <div class="settings-item-label">MRS › BLE: <span class="setting-path">rssiThreshold</span> <span class="tag-modified">Modified</span></div>
+            <div class="settings-item-desc">Minimum RSSI (dBm) to include a device in scan results. Devices weaker than this value are filtered out.</div>
+            <a class="reset-link" onclick="this.closest('.settings-item').querySelector('input').value='-80'">Reset to default</a>
+          </div>
+          <div class="settings-item-control">
+            <input class="settings-number" type="number" value="-62" min="-120" max="0">
+          </div>
+        </div>
+
+        <div class="settings-item" data-search="ble auto reconnect connection">
+          <div class="settings-item-info">
+            <div class="settings-item-label">MRS › BLE: <span class="setting-path">autoReconnect</span></div>
+            <div class="settings-item-desc">Automatically attempt to reconnect when a paired device drops the connection.</div>
+          </div>
+          <div class="settings-item-control">
+            <label class="toggle"><input type="checkbox"><div class="toggle-track"></div></label>
+          </div>
+        </div>
+
+        <div class="settings-item" data-search="ble nb show packet filter">
+          <div class="settings-item-info">
+            <div class="settings-item-label">MRS › BLE: <span class="setting-path">nbShowFilter</span></div>
+            <div class="settings-item-desc">Only display packets matching the <span class="icode">NB_SHOW</span> flag. Reduces noise during active scanning.</div>
+          </div>
+          <div class="settings-item-control">
+            <label class="toggle"><input type="checkbox" checked><div class="toggle-track"></div></label>
+          </div>
+        </div>
+
+        <div class="settings-section-title">Display</div>
+
+        <div class="settings-item" data-search="timestamp format time display">
+          <div class="settings-item-info">
+            <div class="settings-item-label">MRS › Display: <span class="setting-path">timestampFormat</span></div>
+            <div class="settings-item-desc">Format used for timestamps in the sensor data stream and transmit log.</div>
+          </div>
+          <div class="settings-item-control">
+            <select class="settings-select">
+              <option>HH:mm:ss.SSS</option>
+              <option>HH:mm:ss</option>
+              <option>Unix epoch (ms)</option>
+              <option>ISO 8601</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="settings-item" data-search="scroll auto follow bottom stream">
+          <div class="settings-item-info">
+            <div class="settings-item-label">MRS › Display: <span class="setting-path">autoScroll</span></div>
+            <div class="settings-item-desc">Keep the sensor data stream scrolled to the latest entry as new packets arrive.</div>
+          </div>
+          <div class="settings-item-control">
+            <label class="toggle"><input type="checkbox" checked><div class="toggle-track"></div></label>
+          </div>
+        </div>
+
+        <div class="settings-item" data-search="max lines buffer stream log limit">
+          <div class="settings-item-info">
+            <div class="settings-item-label">MRS › Display: <span class="setting-path">maxStreamLines</span></div>
+            <div class="settings-item-desc">Maximum lines retained in the sensor stream buffer before old entries are pruned. Default: <span class="icode">2000</span></div>
+          </div>
+          <div class="settings-item-control">
+            <input class="settings-number" type="number" value="2000" min="100" max="50000">
+          </div>
+        </div>
+
+        <div class="settings-section-title">Reporting</div>
+
+        <div class="settings-item" data-search="report output path folder directory">
+          <div class="settings-item-info">
+            <div class="settings-item-label">MRS › Reports: <span class="setting-path">outputPath</span></div>
+            <div class="settings-item-desc">Default folder where generated reports are saved. Leave empty to use the application data directory.</div>
+          </div>
+          <div class="settings-item-control">
+            <input class="settings-number" type="text" placeholder="./reports" style="width:160px;text-align:left;">
+          </div>
+        </div>
+
+        <div class="settings-item" data-search="report format export csv json">
+          <div class="settings-item-info">
+            <div class="settings-item-label">MRS › Reports: <span class="setting-path">exportFormat</span></div>
+            <div class="settings-item-desc">Default file format when exporting reports or sensor data.</div>
+          </div>
+          <div class="settings-item-control">
+            <select class="settings-select">
+              <option>JSON</option>
+              <option>CSV</option>
+              <option>TSV</option>
+              <option>Binary (.bin)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="settings-section-title" id="section-commands">Quick Commands</div>
+
+        <!-- Intro row -->
+        <div style="padding:12px 0 8px; color:var(--text-secondary); font-size:12px; font-family:var(--sans); line-height:1.6; border-bottom:1px solid var(--border);">
+          Define custom command buttons and bundles that appear in the <strong>Command Console</strong>. Click a button there to instantly load it into the terminal input.
+        </div>
+
+        <!-- ADD NEW COMMAND FORM -->
+        <div style="padding:16px 0 12px; border-bottom:1px solid var(--border);">
+          <div style="font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:.07em; margin-bottom:12px;">Add New Command</div>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div style="display:flex; gap:10px; align-items:center;">
+              <div style="flex:1;">
+                <div style="font-size:11px; color:var(--text-secondary); margin-bottom:4px; font-family:var(--sans);">Button Label</div>
+                <input id="newCmdLabel" class="settings-number" type="text" placeholder="e.g. RESET_ALL" style="width:100%; text-align:left; font-family:var(--mono);">
+              </div>
+              <div style="flex:2;">
+                <div style="font-size:11px; color:var(--text-secondary); margin-bottom:4px; font-family:var(--sans);">Command / Bundle</div>
+                <input id="newCmdValue" class="settings-number" type="text" placeholder="e.g. NB_SHOW+RESET+TEST_PACKET" style="width:100%; text-align:left; font-family:var(--mono);">
+              </div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <div style="font-size:11px; color:var(--text-secondary); font-family:var(--sans);">Color:</div>
+              <div id="colorPicker" style="display:flex; gap:6px;">
+                <div class="color-swatch active" data-color="default" style="background:var(--bg-3); border:2px solid var(--accent);" onclick="pickColor(this)"></div>
+                <div class="color-swatch" data-color="blue" style="background:#ddf4ff;" onclick="pickColor(this)"></div>
+                <div class="color-swatch" data-color="green" style="background:#d1fae5;" onclick="pickColor(this)"></div>
+                <div class="color-swatch" data-color="yellow" style="background:#fff8c5;" onclick="pickColor(this)"></div>
+                <div class="color-swatch" data-color="red" style="background:#ffebe9;" onclick="pickColor(this)"></div>
+                <div class="color-swatch" data-color="purple" style="background:#f3e8ff;" onclick="pickColor(this)"></div>
+              </div>
+              <button onclick="addCustomCommand()" style="margin-left:auto; font-size:11px; font-weight:600; padding:5px 14px; background:var(--accent); color:white; border:none; border-radius:var(--radius); cursor:pointer; font-family:var(--sans); transition:opacity .12s;" onmouseover="this.style.opacity='.85'" onmouseout="this.style.opacity='1'">
+                + Add Command
+              </button>
+            </div>
+          </div>
+          <div id="cmdFormError" style="display:none; margin-top:8px; font-size:11px; color:var(--danger); font-family:var(--sans);"></div>
+        </div>
+
+        <!-- COMMAND LIST -->
+        <div style="padding-top:12px;">
+          <div style="font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:.07em; margin-bottom:8px;">Saved Commands</div>
+          <div id="customCmdList">
+            <!-- Rendered by JS -->
+          </div>
+          <div id="customCmdEmpty" style="padding:24px 0; text-align:center; color:var(--text-muted); font-size:12px; font-family:var(--sans);">
+            No custom commands yet — add one above.
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</template>
+
+</body>
+</html>
